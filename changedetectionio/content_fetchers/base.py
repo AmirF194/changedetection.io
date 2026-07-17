@@ -60,6 +60,28 @@ def manage_user_agent(headers, current_ua=''):
 
     return None
 
+
+def locale_from_headers(headers):
+    """
+    Derive a browser context locale (for navigator.language / Intl, not just the
+    outgoing request header) from a user-supplied Accept-Language header.
+
+    extra_http_headers only changes the wire request; it does not touch the
+    browser's own locale, so Accept-Language alone never changes navigator.language
+    or content negotiation done by client-side JS. Take the first, highest-priority
+    language tag (e.g. "ja,en;q=0.9" -> "ja") to hand to new_context(locale=...).
+
+    :param headers:
+    :return: a locale string, or None if no Accept-Language header is set
+    """
+    accept_language = headers.get('Accept-Language') if headers else None
+    if not accept_language:
+        return None
+
+    first_tag = accept_language.split(',')[0].split(';')[0].strip()
+    return first_tag or None
+
+
 class Fetcher():
     # The fully-resolved concrete backend name this fetcher was chosen as
     # (e.g. 'html_requests', 'html_webdriver'). Set by resolve_content_fetcher()
